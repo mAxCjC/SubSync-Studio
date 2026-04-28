@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SubSync Studio - 字幕批量处理中心</title>
+    <!-- 引入 Tailwind CSS (CDN) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 JSZip (CDN) 用于打包下载 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <!-- 引入 Phosphor Icons (CDN) 用于图标 -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    
+    <style>
+        /* 自定义一些动画和滚动条样式 */
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        .spin {
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-gray-50 p-6 font-sans text-gray-800">
+    <div class="max-w-6xl mx-auto space-y-6">
+        
+        <!-- 头部 -->
+        <header class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div>
+                <h1 class="text-2xl font-bold text-gray-900 flex items-center gap-2">
+                    <i class="ph-fill ph-file-text text-blue-500 text-3xl"></i>
+                    SubSync Studio
+                </h1>
+                <p class="text-sm text-gray-500 mt-1">本地处理，隐私安全。一键批量调整时间轴与智能重命名 (.ass, .srt, .vtt, .sub)。</p>
+            </div>
+            <button id="clearAllBtn" class="hidden px-4 py-2 text-sm text-red-600 bg-red-50 hover:bg-red-100 rounded-lg flex items-center gap-2 transition-colors">
+                <i class="ph ph-trash text-lg"></i>
+                清空全部
+            </button>
+        </header>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <!-- 左侧：操作区域 -->
+            <div class="space-y-4">
+                
+                <!-- 字幕上传 -->
+                <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+                    <h2 class="text-lg font-semibold mb-4 flex items-center gap-2">
+                        <i class="ph-fill ph-subtitles text-indigo-500 text-xl"></i>
+                        步骤 1: 导入字幕文件
+                    </h2>
+                    <label class="flex flex-col items-center justify-center w-full h-32 border-2 border-indigo-200 border-dashed rounded-xl cursor-pointer bg-indigo-50/50 hover:bg-indigo-50 transition-colors relative">
+                        <div class="flex flex-col items-center justify-center pt-5 pb-6 text-center">
+                            <i class="ph ph-upload-simple w-8 h-8 mb-3 text-indigo-500 text-3xl"></i>
+                            <p class="mb-2 text-sm text-indigo-600 font-medium">点击或拖拽选取多份字幕文件</p>
+                            <p id="subCount" class="text-xs text-gray-500">未选择文件</p>
+                        </div>
+                        <input type="file" id="subInput" multiple accept=".ass,.srt,.vtt,.sub" class="hidden" />
+                    </label>
+                </div>
+
+                <!-- 视频上传 -->
+                <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+                    <h2 class="text-lg font-semibold mb-4 flex items-center gap-2">
+                        <i class="ph-fill ph-film-strip text-purple-500 text-xl"></i>
+                        步骤 2: 导入影音文件 (用于命名匹配)
+                    </h2>
+                    <label class="flex flex-col items-center justify-center w-full h-32 border-2 border-purple-200 border-dashed rounded-xl cursor-pointer bg-purple-50/50 hover:bg-purple-50 transition-colors relative">
+                        <div class="flex flex-col items-center justify-center pt-5 pb-6 text-center">
+                            <i class="ph ph-film-strip w-8 h-8 mb-3 text-purple-500 text-3xl"></i>
+                            <p class="mb-2 text-sm text-purple-600 font-medium">点击或拖拽选取视频 (可选)</p>
+                            <p id="videoCount" class="text-xs text-gray-500">仅用于提取文件名，不会处理视频本身</p>
+                        </div>
+                        <input type="file" id="videoInput" multiple accept="video/*,audio/*" class="hidden" />
+                    </label>
+                </div>
+
+                <!-- 时间轴调整 -->
+                <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+                    <h2 class="text-lg font-semibold mb-4 flex items-center gap-2">
+                        <i class="ph-fill ph-clock text-amber-500 text-xl"></i>
+                        步骤 3: 调整时间轴
+                    </h2>
+                    <div class="flex items-center gap-4">
+                        <div class="flex-1">
+                            <label class="block text-sm text-gray-600 mb-2">统一平移时间 (秒)</label>
+                            <div class="relative">
+                                <input type="number" id="timeOffsetInput" step="0.1" value="0" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none transition-all" placeholder="例如: 1.5 或 -2.0" />
+                                <div class="absolute inset-y-0 right-4 flex items-center pointer-events-none text-gray-400">秒</div>
+                            </div>
+                        </div>
+                        <div class="flex-[0.6]">
+                            <label class="block text-sm text-gray-600 mb-2" title="仅对按帧计时的 MicroDVD .sub 格式生效">
+                                视频帧率 (FPS) <span class="text-xs text-gray-400">(.sub)</span>
+                            </label>
+                            <select id="fpsInput" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-amber-500 outline-none transition-all bg-white">
+                                <option value="23.976">23.976</option>
+                                <option value="24">24</option>
+                                <option value="25">25</option>
+                                <option value="29.97">29.97</option>
+                                <option value="30">30</option>
+                                <option value="60">60</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="text-xs text-gray-500 pt-4 flex gap-4">
+                        <p><span class="font-bold text-amber-600">+正数</span> (如 2.5) 延后字幕</p>
+                        <p><span class="font-bold text-blue-600">-负数</span> (如 -1.2) 提前字幕</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 右侧：预览与处理 -->
+            <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 flex flex-col h-full">
+                <h2 class="text-lg font-semibold mb-4 flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                        <i class="ph-fill ph-arrows-clockwise text-green-500 text-xl"></i>
+                        匹配与输出预览
+                    </div>
+                    <span id="matchCountBadge" class="text-sm font-normal text-gray-500 bg-gray-100 px-3 py-1 rounded-full">
+                        共 0 项
+                    </span>
+                </h2>
+
+                <!-- 默认空状态 -->
+                <div id="emptyState" class="flex-1 flex flex-col items-center justify-center text-gray-400 min-h-[300px]">
+                    <i class="ph ph-file-text text-5xl mb-4 opacity-50"></i>
+                    <p>请先在左侧导入字幕文件</p>
+                </div>
+
+                <!-- 表格区域 -->
+                <div id="tableContainer" class="hidden flex-1 overflow-auto bg-gray-50 rounded-xl border border-gray-200 custom-scrollbar max-h-[500px]">
+                    <table class="w-full text-left text-sm whitespace-nowrap">
+                        <thead class="bg-gray-100 sticky top-0 text-gray-600 z-10">
+                            <tr>
+                                <th class="px-4 py-3 font-medium border-b border-gray-200">原字幕名称</th>
+                                <th class="px-4 py-3 font-medium border-b border-gray-200">新文件名称</th>
+                            </tr>
+                        </thead>
+                        <tbody id="matchTableBody" class="divide-y divide-gray-100">
+                            <!-- 动态插入行 -->
+                        </tbody>
+                    </table>
+                </div>
+                
+                <!-- 警告提示 -->
+                <div id="warningAlert" class="hidden mt-4 p-3 bg-yellow-50 text-yellow-700 rounded-lg flex items-start gap-2 text-sm">
+                    <i class="ph-fill ph-warning-circle text-lg mt-0.5 shrink-0"></i>
+                    <p>部分字幕未匹配到对应视频。当前采用字母自然排序，建议检查数量是否一致，或手动修改右侧输出名称。</p>
+                </div>
+
+                <button id="processBtn" disabled class="mt-6 w-full py-4 rounded-xl flex items-center justify-center gap-2 text-lg font-medium text-white transition-all shadow-md bg-blue-300 cursor-not-allowed">
+                    <i id="processIcon" class="ph-bold ph-download-simple text-xl"></i>
+                    <span id="processText">开始处理并下载 ZIP</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- 核心状态 ---
+        let subFiles = [];
+        let videoFiles = [];
+        let matches = []; // { id, subFile, matchedVideoName, newName, ext }
+
+        // --- DOM 元素引用 ---
+        const subInput = document.getElementById('subInput');
+        const videoInput = document.getElementById('videoInput');
+        const clearAllBtn = document.getElementById('clearAllBtn');
+        const subCount = document.getElementById('subCount');
+        const videoCount = document.getElementById('videoCount');
+        const timeOffsetInput = document.getElementById('timeOffsetInput');
+        const fpsInput = document.getElementById('fpsInput');
+        
+        const emptyState = document.getElementById('emptyState');
+        const tableContainer = document.getElementById('tableContainer');
+        const matchTableBody = document.getElementById('matchTableBody');
+        const matchCountBadge = document.getElementById('matchCountBadge');
+        const warningAlert = document.getElementById('warningAlert');
+        const processBtn = document.getElementById('processBtn');
+        const processIcon = document.getElementById('processIcon');
+        const processText = document.getElementById('processText');
+
+        // --- 时间处理辅助函数 ---
+        const naturalSort = (a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' });
+
+        const parseAssTime = (timeStr) => {
+            const [h, m, s] = timeStr.split(':');
+            const [sec, cs] = s.split('.');
+            return parseInt(h, 10) * 3600 + parseInt(m, 10) * 60 + parseInt(sec, 10) + parseInt(cs, 10) / 100;
+        };
+        const formatAssTime = (totalSeconds) => {
+            if (totalSeconds < 0) totalSeconds = 0;
+            const h = Math.floor(totalSeconds / 3600);
+            const m = Math.floor((totalSeconds % 3600) / 60);
+            const s = Math.floor(totalSeconds % 60);
+            const cs = Math.floor(Math.round((totalSeconds - Math.floor(totalSeconds)) * 100));
+            return `${h}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}.${cs.toString().padStart(2, '0')}`;
+        };
+
+        const parseSrtTime = (timeStr) => {
+            const [hms, ms] = timeStr.split(',');
+            const [h, m, s] = hms.split(':');
+            return parseInt(h, 10) * 3600 + parseInt(m, 10) * 60 + parseInt(s, 10) + parseInt(ms, 10) / 1000;
+        };
+        const formatSrtTime = (totalSeconds) => {
+            if (totalSeconds < 0) totalSeconds = 0;
+            const h = Math.floor(totalSeconds / 3600);
+            const m = Math.floor((totalSeconds % 3600) / 60);
+            const s = Math.floor(totalSeconds % 60);
+            const ms = Math.floor(Math.round((totalSeconds - Math.floor(totalSeconds)) * 1000));
+            return `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')},${ms.toString().padStart(3, '0')}`;
+        };
+
+        const parseVttTime = (timeStr) => {
+            const parts = timeStr.split('.');
+            const ms = parts[1];
+            const hms = parts[0].split(':');
+            let h = 0, m = 0, s = 0;
+            if (hms.length === 3) [h, m, s] = hms;
+            else [m, s] = hms;
+            return parseInt(h, 10) * 3600 + parseInt(m, 10) * 60 + parseInt(s, 10) + parseInt(ms, 10) / 1000;
+        };
+        const formatVttTime = (totalSeconds) => {
+            if (totalSeconds < 0) totalSeconds = 0;
+            const h = Math.floor(totalSeconds / 3600);
+            const m = Math.floor((totalSeconds % 3600) / 60);
+            const s = Math.floor(totalSeconds % 60);
+            const ms = Math.floor(Math.round((totalSeconds - Math.floor(totalSeconds)) * 1000));
+            return `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}.${ms.toString().padStart(3, '0')}`;
+        };
+
+        const parseSubViewerTime = (timeStr) => {
+            const [h, m, s_ms] = timeStr.split(':');
+            const [s, cs] = s_ms.split('.');
+            return parseInt(h, 10) * 3600 + parseInt(m, 10) * 60 + parseInt(s, 10) + parseInt(cs, 10) / 100;
+        };
+        const formatSubViewerTime = (totalSeconds) => {
+            if (totalSeconds < 0) totalSeconds = 0;
+            const h = Math.floor(totalSeconds / 3600);
+            const m = Math.floor((totalSeconds % 3600) / 60);
+            const s = Math.floor(totalSeconds % 60);
+            const cs = Math.floor(Math.round((totalSeconds - Math.floor(totalSeconds)) * 100));
+            return `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}.${cs.toString().padStart(2, '0')}`;
+        };
+
+        const shiftSubtitleContent = (text, offsetSec, ext, fps = 23.976) => {
+            if (offsetSec === 0) return text;
+            const lines = text.split('\n');
+            
+            if (ext === '.ass') {
+                return lines.map(line => {
+                    if (!line.startsWith('Dialogue:')) return line;
+                    let matchCount = 0;
+                    return line.replace(/\d{1,2}:\d{2}:\d{2}\.\d{2}/g, (match) => {
+                        matchCount++;
+                        if (matchCount <= 2) return formatAssTime(parseAssTime(match) + offsetSec);
+                        return match;
+                    });
+                }).join('\n');
+            } 
+            
+            if (ext === '.srt') {
+                return lines.map(line => {
+                    if (line.includes('-->')) {
+                        return line.replace(/\d{2}:\d{2}:\d{2},\d{3}/g, (match) => formatSrtTime(parseSrtTime(match) + offsetSec));
+                    }
+                    return line;
+                }).join('\n');
+            }
+
+            if (ext === '.vtt') {
+                return lines.map(line => {
+                    if (line.includes('-->')) {
+                        return line.replace(/\d{2,}:\d{2}:\d{2}\.\d{3}|\d{2}:\d{2}\.\d{3}/g, (match) => formatVttTime(parseVttTime(match) + offsetSec));
+                    }
+                    return line;
+                }).join('\n');
+            }
+
+            if (ext === '.sub') {
+                return lines.map(line => {
+                    if (/^\{\d+\}\{\d+\}/.test(line)) {
+                        return line.replace(/^\{(\d+)\}\{(\d+)\}/, (match, start, end) => {
+                            const startFrame = parseInt(start, 10) + Math.round(offsetSec * fps);
+                            const endFrame = parseInt(end, 10) + Math.round(offsetSec * fps);
+                            return `{${Math.max(0, startFrame)}}{${Math.max(0, endFrame)}}`;
+                        });
+                    }
+                    if (/\d{2}:\d{2}:\d{2}\.\d{2},\d{2}:\d{2}:\d{2}\.\d{2}/.test(line)) {
+                        return line.replace(/\d{2}:\d{2}:\d{2}\.\d{2}/g, (match) => formatSubViewerTime(parseSubViewerTime(match) + offsetSec));
+                    }
+                    return line;
+                }).join('\n');
+            }
+            return text;
+        };
+
+        const readFileAsText = (file) => {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = (e) => resolve(e.target.result);
+                reader.onerror = (e) => reject(e);
+                reader.readAsText(file); 
+            });
+        };
+
+        // --- UI 更新逻辑 ---
+        const updateUI = () => {
+            // 更新计数
+            subCount.textContent = subFiles.length > 0 ? `已选择 ${subFiles.length} 个文件` : '未选择文件';
+            videoCount.textContent = videoFiles.length > 0 ? `已选 ${videoFiles.length} 个视频` : '仅用于提取文件名，不会处理视频本身';
+            matchCountBadge.textContent = `共 ${matches.length} 项`;
+            
+            // 清空按钮可见性
+            clearAllBtn.style.display = subFiles.length > 0 ? 'flex' : 'none';
+
+            // 表格或空状态
+            if (matches.length === 0) {
+                emptyState.classList.remove('hidden');
+                tableContainer.classList.add('hidden');
+                processBtn.disabled = true;
+                processBtn.className = "mt-6 w-full py-4 rounded-xl flex items-center justify-center gap-2 text-lg font-medium text-white transition-all shadow-md bg-blue-300 cursor-not-allowed";
+                warningAlert.classList.add('hidden');
+            } else {
+                emptyState.classList.add('hidden');
+                tableContainer.classList.remove('hidden');
+                processBtn.disabled = false;
+                processBtn.className = "mt-6 w-full py-4 rounded-xl flex items-center justify-center gap-2 text-lg font-medium text-white transition-all shadow-md bg-blue-600 hover:bg-blue-700 hover:shadow-lg active:scale-[0.99]";
+                
+                // 渲染表格行
+                matchTableBody.innerHTML = matches.map(match => `
+                    <tr class="hover:bg-white transition-colors" data-id="${match.id}">
+                        <td class="px-4 py-3 max-w-[200px] truncate" title="${match.subFile.name}">
+                            ${match.subFile.name}
+                            ${match.matchedVideoName ? `<div class="text-xs text-green-600 mt-1 flex items-center gap-1 truncate"><i class="ph-bold ph-check"></i> 匹配视频: ${match.matchedVideoName}</div>` : ''}
+                        </td>
+                        <td class="px-4 py-2">
+                            <input type="text" value="${match.newName}" class="name-input w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm" />
+                        </td>
+                    </tr>
+                `).join('');
+
+                // 绑定修改文件名的事件
+                document.querySelectorAll('.name-input').forEach(input => {
+                    input.addEventListener('input', (e) => {
+                        const row = e.target.closest('tr');
+                        const id = row.getAttribute('data-id');
+                        const matchIndex = matches.findIndex(m => m.id === id);
+                        if(matchIndex > -1) {
+                            matches[matchIndex].newName = e.target.value;
+                        }
+                    });
+                });
+
+                // 警告提示
+                const hasUnmatched = videoFiles.length > 0 && matches.some(m => !m.matchedVideoName);
+                if (hasUnmatched) {
+                    warningAlert.classList.remove('hidden');
+                } else {
+                    warningAlert.classList.add('hidden');
+                }
+            }
+        };
+
+        const calculateMatches = () => {
+            const sortedSubs = [...subFiles].sort(naturalSort);
+            const sortedVideos = [...videoFiles].sort(naturalSort);
+
+            matches = sortedSubs.map((sub, index) => {
+                const matchedVideo = sortedVideos[index];
+                const extMatch = sub.name.match(/\.(ass|srt|vtt|sub)$/i);
+                const ext = extMatch ? extMatch[0].toLowerCase() : '.ass';
+                
+                let newName = sub.name;
+                let matchedVideoName = "";
+                
+                if (matchedVideo) {
+                    matchedVideoName = matchedVideo.name;
+                    const lastDotIndex = matchedVideoName.lastIndexOf('.');
+                    const baseName = lastDotIndex !== -1 ? matchedVideoName.substring(0, lastDotIndex) : matchedVideoName;
+                    newName = `${baseName}${ext}`;
+                }
+
+                return {
+                    id: sub.name + index,
+                    subFile: sub,
+                    matchedVideoName,
+                    newName,
+                    ext
+                };
+            });
+            updateUI();
+        };
+
+        // --- 事件监听 ---
+        subInput.addEventListener('change', (e) => {
+            const files = Array.from(e.target.files).filter(f => f.name.toLowerCase().match(/\.(ass|srt|vtt|sub)$/));
+            subFiles = [...subFiles, ...files];
+            calculateMatches();
+        });
+
+        videoInput.addEventListener('change', (e) => {
+            const files = Array.from(e.target.files);
+            videoFiles = [...videoFiles, ...files];
+            calculateMatches();
+        });
+
+        clearAllBtn.addEventListener('click', () => {
+            subFiles = [];
+            videoFiles = [];
+            matches = [];
+            timeOffsetInput.value = '0';
+            subInput.value = '';
+            videoInput.value = '';
+            updateUI();
+        });
+
+        // 拖拽上传支持
+        const setupDragDrop = (labelElement, inputElement) => {
+            ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+                labelElement.addEventListener(eventName, preventDefaults, false);
+            });
+            function preventDefaults(e) {
+                e.preventDefault();
+                e.stopPropagation();
+            }
+            ['dragenter', 'dragover'].forEach(eventName => {
+                labelElement.addEventListener(eventName, () => labelElement.classList.add('border-blue-500', 'bg-blue-50'), false);
+            });
+            ['dragleave', 'drop'].forEach(eventName => {
+                labelElement.addEventListener(eventName, () => labelElement.classList.remove('border-blue-500', 'bg-blue-50'), false);
+            });
+            labelElement.addEventListener('drop', (e) => {
+                const dt = e.dataTransfer;
+                const files = dt.files;
+                inputElement.files = files; // 赋值给 input
+                inputElement.dispatchEvent(new Event('change')); // 触发 change 事件
+            }, false);
+        };
+
+        setupDragDrop(subInput.closest('label'), subInput);
+        setupDragDrop(videoInput.closest('label'), videoInput);
+
+
+        // --- 处理并下载 ---
+        processBtn.addEventListener('click', async () => {
+            if (typeof JSZip === 'undefined') {
+                alert("打包组件加载失败，请检查网络连接。");
+                return;
+            }
+            if (matches.length === 0) return;
+
+            // UI Loading state
+            processBtn.disabled = true;
+            processBtn.classList.remove('bg-blue-600', 'hover:bg-blue-700');
+            processBtn.classList.add('bg-blue-400', 'cursor-not-allowed');
+            processIcon.className = "ph-bold ph-spinner spin text-xl";
+            processText.textContent = "处理中...";
+
+            try {
+                const zip = new JSZip();
+                const offset = parseFloat(timeOffsetInput.value) || 0;
+                const currentFps = parseFloat(fpsInput.value) || 23.976;
+
+                for (const match of matches) {
+                    const text = await readFileAsText(match.subFile);
+                    const processedText = shiftSubtitleContent(text, offset, match.ext, currentFps);
+
+                    let finalName = match.newName;
+                    if (!finalName.toLowerCase().endsWith(match.ext)) {
+                        finalName += match.ext;
+                    }
+                    zip.file(finalName, processedText);
+                }
+
+                const content = await zip.generateAsync({ type: "blob" });
+                const url = URL.createObjectURL(content);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `SubSync_Processed_${new Date().getTime()}.zip`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            } catch (error) {
+                console.error("处理出错:", error);
+                alert("处理文件时发生错误，请检查文件格式是否正确。");
+            } finally {
+                // Restore UI
+                processBtn.disabled = false;
+                processBtn.classList.add('bg-blue-600', 'hover:bg-blue-700');
+                processBtn.classList.remove('bg-blue-400', 'cursor-not-allowed');
+                processIcon.className = "ph-bold ph-download-simple text-xl";
+                processText.textContent = "开始处理并下载 ZIP";
+            }
+        });
+
+    </script>
+</body>
+</html>
