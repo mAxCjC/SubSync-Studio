@@ -12,7 +12,6 @@
     <script src="https://unpkg.com/@phosphor-icons/web"></script>
     
     <style>
-        /* 自定义一些动画和滚动条样式 */
         .custom-scrollbar::-webkit-scrollbar {
             width: 8px;
             height: 8px;
@@ -47,7 +46,7 @@
                     <i class="ph-fill ph-file-text text-blue-500 text-3xl"></i>
                     SubSync Studio
                 </h1>
-                <p class="text-sm text-gray-500 mt-1">本地处理，隐私安全。一键批量调整时间轴与智能重命名 (.ass, .srt, .vtt, .sub)。</p>
+                <p class="text-sm text-gray-500 mt-1">本地处理，隐私安全。支持时间轴调整、格式转换、以及双语字幕语种剥离。</p>
             </div>
             <button id="clearAllBtn" class="hidden px-4 py-2 text-sm text-red-600 bg-red-50 hover:bg-red-100 rounded-lg flex items-center gap-2 transition-colors">
                 <i class="ph ph-trash text-lg"></i>
@@ -55,7 +54,7 @@
             </button>
         </header>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <!-- 左侧：操作区域 -->
             <div class="space-y-4">
                 
@@ -69,7 +68,7 @@
                         <div class="flex flex-col items-center justify-center pt-5 pb-6 text-center">
                             <i class="ph ph-upload-simple w-8 h-8 mb-3 text-indigo-500 text-3xl"></i>
                             <p class="mb-2 text-sm text-indigo-600 font-medium">点击或拖拽选取多份字幕文件</p>
-                            <p id="subCount" class="text-xs text-gray-500">未选择文件</p>
+                            <p id="subCount" class="text-xs text-gray-500">支持 .ass, .srt, .vtt, .sub</p>
                         </div>
                         <input type="file" id="subInput" multiple accept=".ass,.srt,.vtt,.sub" class="hidden" />
                     </label>
@@ -91,37 +90,57 @@
                     </label>
                 </div>
 
-                <!-- 时间轴调整 -->
+                <!-- 时间轴与格式设置 -->
                 <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
                     <h2 class="text-lg font-semibold mb-4 flex items-center gap-2">
-                        <i class="ph-fill ph-clock text-amber-500 text-xl"></i>
-                        步骤 3: 调整时间轴
+                        <i class="ph-fill ph-sliders-horizontal text-amber-500 text-xl"></i>
+                        步骤 3: 调整与过滤设置
                     </h2>
-                    <div class="flex items-center gap-4">
-                        <div class="flex-1">
-                            <label class="block text-sm text-gray-600 mb-2">统一平移时间 (秒)</label>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <!-- 平移时间 -->
+                        <div>
+                            <label class="block text-sm text-gray-600 mb-2">平移时间(秒)</label>
                             <div class="relative">
-                                <input type="number" id="timeOffsetInput" step="0.1" value="0" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none transition-all" placeholder="例如: 1.5 或 -2.0" />
-                                <div class="absolute inset-y-0 right-4 flex items-center pointer-events-none text-gray-400">秒</div>
+                                <input type="number" id="timeOffsetInput" step="0.1" value="0" class="w-full px-3 py-2 border border-gray-200 rounded-xl focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none transition-all" placeholder="如: 1.5 或 -2.0" />
+                                <div class="absolute inset-y-0 right-3 flex items-center pointer-events-none text-gray-400">秒</div>
                             </div>
                         </div>
-                        <div class="flex-[0.6]">
-                            <label class="block text-sm text-gray-600 mb-2" title="仅对按帧计时的 MicroDVD .sub 格式生效">
-                                视频帧率 (FPS) <span class="text-xs text-gray-400">(.sub)</span>
-                            </label>
-                            <select id="fpsInput" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-amber-500 outline-none transition-all bg-white">
-                                <option value="23.976">23.976</option>
-                                <option value="24">24</option>
-                                <option value="25">25</option>
-                                <option value="29.97">29.97</option>
-                                <option value="30">30</option>
-                                <option value="60">60</option>
+                        <!-- 格式转换 -->
+                        <div>
+                            <label class="block text-sm text-gray-600 mb-2 font-medium">目标转换格式</label>
+                            <select id="outputFormatInput" class="w-full px-3 py-2 border border-gray-200 rounded-xl focus:ring-2 focus:ring-amber-500 outline-none transition-all bg-amber-50 text-amber-900 font-medium">
+                                <option value="original">保持原格式</option>
+                                <option value=".srt">转换为 SRT</option>
+                                <option value=".ass">转换为 ASS</option>
+                                <option value=".vtt">转换为 VTT</option>
+                            </select>
+                        </div>
+                        <!-- 语种过滤 -->
+                        <div>
+                            <label class="block text-sm font-medium text-blue-600 mb-2">字幕语种剥离 (测试)</label>
+                            <select id="langFilterInput" class="w-full px-3 py-2 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none transition-all bg-blue-50 text-blue-900 font-medium">
+                                <option value="none">保留所有语种</option>
+                                <option value="keep_zh">仅保留中文 (去外语)</option>
+                                <option value="keep_foreign">仅保留外文 (去中文)</option>
                             </select>
                         </div>
                     </div>
-                    <div class="text-xs text-gray-500 pt-4 flex gap-4">
-                        <p><span class="font-bold text-amber-600">+正数</span> (如 2.5) 延后字幕</p>
-                        <p><span class="font-bold text-blue-600">-负数</span> (如 -1.2) 提前字幕</p>
+                    
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-4">
+                        <div class="text-xs text-gray-500 pt-2 col-span-2">
+                            <p><span class="font-bold text-amber-600">+正数</span> 延后字幕 &nbsp;&nbsp;|&nbsp;&nbsp; <span class="font-bold text-blue-600">-负数</span> 提前字幕</p>
+                        </div>
+                        <div>
+                             <label class="block text-xs text-gray-500 mb-1" title="仅对按帧计时的 MicroDVD .sub 格式生效">源视频帧率 (.sub)</label>
+                             <select id="fpsInput" class="w-full px-2 py-1 border border-gray-200 rounded-lg outline-none bg-white text-xs">
+                                 <option value="23.976">23.976 FPS</option>
+                                 <option value="24">24 FPS</option>
+                                 <option value="25">25 FPS</option>
+                                 <option value="29.97">29.97 FPS</option>
+                                 <option value="30">30 FPS</option>
+                                 <option value="60">60 FPS</option>
+                             </select>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -150,7 +169,7 @@
                         <thead class="bg-gray-100 sticky top-0 text-gray-600 z-10">
                             <tr>
                                 <th class="px-4 py-3 font-medium border-b border-gray-200">原字幕名称</th>
-                                <th class="px-4 py-3 font-medium border-b border-gray-200">新文件名称</th>
+                                <th class="px-4 py-3 font-medium border-b border-gray-200 w-1/2">输出文件名称</th>
                             </tr>
                         </thead>
                         <tbody id="matchTableBody" class="divide-y divide-gray-100">
@@ -177,7 +196,7 @@
         // --- 核心状态 ---
         let subFiles = [];
         let videoFiles = [];
-        let matches = []; // { id, subFile, matchedVideoName, newName, ext }
+        let matches = []; 
 
         // --- DOM 元素引用 ---
         const subInput = document.getElementById('subInput');
@@ -186,6 +205,8 @@
         const subCount = document.getElementById('subCount');
         const videoCount = document.getElementById('videoCount');
         const timeOffsetInput = document.getElementById('timeOffsetInput');
+        const outputFormatInput = document.getElementById('outputFormatInput');
+        const langFilterInput = document.getElementById('langFilterInput');
         const fpsInput = document.getElementById('fpsInput');
         
         const emptyState = document.getElementById('emptyState');
@@ -197,7 +218,7 @@
         const processIcon = document.getElementById('processIcon');
         const processText = document.getElementById('processText');
 
-        // --- 时间处理辅助函数 ---
+        // --- 基础辅助与时间处理 ---
         const naturalSort = (a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' });
 
         const parseAssTime = (timeStr) => {
@@ -251,65 +272,201 @@
             const [s, cs] = s_ms.split('.');
             return parseInt(h, 10) * 3600 + parseInt(m, 10) * 60 + parseInt(s, 10) + parseInt(cs, 10) / 100;
         };
-        const formatSubViewerTime = (totalSeconds) => {
-            if (totalSeconds < 0) totalSeconds = 0;
-            const h = Math.floor(totalSeconds / 3600);
-            const m = Math.floor((totalSeconds % 3600) / 60);
-            const s = Math.floor(totalSeconds % 60);
-            const cs = Math.floor(Math.round((totalSeconds - Math.floor(totalSeconds)) * 100));
-            return `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}.${cs.toString().padStart(2, '0')}`;
-        };
 
-        const shiftSubtitleContent = (text, offsetSec, ext, fps = 23.976) => {
-            if (offsetSec === 0) return text;
-            const lines = text.split('\n');
+        // --- 语种智能识别与过滤 ---
+        const filterTextSegment = (text, mode) => {
+            if (mode === 'none') return true;
             
-            if (ext === '.ass') {
-                return lines.map(line => {
-                    if (!line.startsWith('Dialogue:')) return line;
-                    let matchCount = 0;
-                    return line.replace(/\d{1,2}:\d{2}:\d{2}\.\d{2}/g, (match) => {
-                        matchCount++;
-                        if (matchCount <= 2) return formatAssTime(parseAssTime(match) + offsetSec);
-                        return match;
-                    });
-                }).join('\n');
-            } 
+            // 清理影响识别的特效标签
+            const cleanText = text.replace(/\{.*?\}/g, '').replace(/<.*?>/g, '').trim();
+            if (!cleanText) return false;
+
+            // 更精准的语种正则特征
+            const hasKana = /[\u3040-\u30FF]/.test(cleanText); // 日文假名 (平假名/片假名)
+            const hasHanzi = /[\u4E00-\u9FA5]/.test(cleanText); // 中日韩汉字
+            const hasOtherForeign = /[a-zA-Z\u0400-\u04FF\uAC00-\uD7A3]/.test(cleanText); // 英文/西里尔/韩文等
             
-            if (ext === '.srt') {
-                return lines.map(line => {
-                    if (line.includes('-->')) {
-                        return line.replace(/\d{2}:\d{2}:\d{2},\d{3}/g, (match) => formatSrtTime(parseSrtTime(match) + offsetSec));
-                    }
-                    return line;
-                }).join('\n');
+            // 纯符号或数字 (没有汉字、假名、外文字母)
+            const isNeutral = !hasHanzi && !hasKana && !hasOtherForeign;
+
+            if (mode === 'keep_zh') {
+                // 日文中通常含有假名，如果有假名，绝对是日文，直接剔除
+                if (hasKana) return false;
+                // 如果没有汉字，且包含其他外文，剔除
+                if (!hasHanzi && hasOtherForeign) return false;
+                // 包含汉字(且无假名)，或为纯符号数字，保留
+                return true;
             }
 
-            if (ext === '.vtt') {
-                return lines.map(line => {
+            if (mode === 'keep_foreign') {
+                // 包含假名或其他外文，保留
+                if (hasKana || hasOtherForeign) return true;
+                // 全是汉字（没有假名/外文），认为是纯中文，剔除
+                if (hasHanzi && !hasKana && !hasOtherForeign) return false;
+                // 纯符号数字，保留
+                return true;
+            }
+
+            return true;
+        };
+
+        // --- 字幕解析与生成引擎 ---
+        const parseToBlocks = (text, ext, fps = 23.976) => {
+            const blocks = [];
+            const lines = text.split(/\r?\n/);
+
+            if (ext === '.srt' || ext === '.vtt') {
+                let currentBlock = null;
+                for (let i = 0; i < lines.length; i++) {
+                    const line = lines[i];
                     if (line.includes('-->')) {
-                        return line.replace(/\d{2,}:\d{2}:\d{2}\.\d{3}|\d{2}:\d{2}\.\d{3}/g, (match) => formatVttTime(parseVttTime(match) + offsetSec));
+                        if (currentBlock) blocks.push(currentBlock);
+                        const [sStr, eStr] = line.split('-->');
+                        const s = ext === '.srt' ? parseSrtTime(sStr.trim()) : parseVttTime(sStr.trim());
+                        const e = ext === '.srt' ? parseSrtTime(eStr.trim()) : parseVttTime(eStr.trim());
+                        currentBlock = { start: s, end: e, text: [] };
+                    } else if (currentBlock) {
+                        if (line.trim() === '') {
+                            blocks.push(currentBlock);
+                            currentBlock = null;
+                        } else {
+                            currentBlock.text.push(line);
+                        }
                     }
-                    return line;
-                }).join('\n');
+                }
+                if (currentBlock) blocks.push(currentBlock);
+                return blocks.map(b => ({ ...b, text: b.text.join('\n') }));
+            }
+            
+            if (ext === '.ass') {
+                for (let line of lines) {
+                    if (line.startsWith('Dialogue:')) {
+                        const parts = line.split(',');
+                        if (parts.length >= 10) {
+                            const start = parseAssTime(parts[1].trim());
+                            const end = parseAssTime(parts[2].trim());
+                            const subText = parts.slice(9).join(',').replace(/\{.*?\}/g, '').replace(/\\N/gi, '\n');
+                            blocks.push({ start, end, text: subText });
+                        }
+                    }
+                }
+                return blocks;
             }
 
             if (ext === '.sub') {
-                return lines.map(line => {
+                for (let i = 0; i < lines.length; i++) {
+                    const line = lines[i];
                     if (/^\{\d+\}\{\d+\}/.test(line)) {
-                        return line.replace(/^\{(\d+)\}\{(\d+)\}/, (match, start, end) => {
-                            const startFrame = parseInt(start, 10) + Math.round(offsetSec * fps);
-                            const endFrame = parseInt(end, 10) + Math.round(offsetSec * fps);
-                            return `{${Math.max(0, startFrame)}}{${Math.max(0, endFrame)}}`;
+                        const match = line.match(/^\{(\d+)\}\{(\d+)\}(.*)/);
+                        if (match) {
+                            blocks.push({
+                                start: parseInt(match[1]) / fps,
+                                end: parseInt(match[2]) / fps,
+                                text: match[3].replace(/\|/g, '\n')
+                            });
+                        }
+                    } else if (/\d{2}:\d{2}:\d{2}\.\d{2},\d{2}:\d{2}:\d{2}\.\d{2}/.test(line)) {
+                        const [s, e] = line.split(',').map(x => parseSubViewerTime(x.trim()));
+                        const nextLine = lines[i+1] || "";
+                        blocks.push({ start: s, end: e, text: nextLine.replace(/\[br\]/gi, '\n') });
+                    }
+                }
+                return blocks;
+            }
+            return blocks;
+        };
+
+        const generateSubtitleContent = (blocks, format, fps) => {
+            if (format === '.srt') {
+                return blocks.map((b, i) => `${i + 1}\n${formatSrtTime(b.start)} --> ${formatSrtTime(b.end)}\n${b.text}\n`).join('\n');
+            }
+            if (format === '.vtt') {
+                return "WEBVTT\n\n" + blocks.map((b, i) => `${i + 1}\n${formatVttTime(b.start)} --> ${formatVttTime(b.end)}\n${b.text}\n`).join('\n');
+            }
+            if (format === '.ass') {
+                const header = `[Script Info]\nTitle: Converted by SubSync Studio\nScriptType: v4.00+\nWrapStyle: 0\nScaledBorderAndShadow: yes\nYCbCr Matrix: None\n\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\nStyle: Default,Arial,20,&H00FFFFFF,&H000000FF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,2,2,2,10,10,10,1\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n`;
+                return header + blocks.map(b => `Dialogue: 0,${formatAssTime(b.start)},${formatAssTime(b.end)},Default,,0,0,0,,${b.text.replace(/\r?\n/g, '\\N')}`).join('\n');
+            }
+            if (format === '.sub') {
+                return blocks.map(b => `{${Math.max(0, Math.round(b.start * fps))}}{${Math.max(0, Math.round(b.end * fps))}}${b.text.replace(/\n/g, '|')}`).join('\n');
+            }
+            return "";
+        };
+
+        const processSubtitleText = (text, ext, targetFormat, offset, fps, langFilter) => {
+            // 方案 1: 如果是 ASS 到 ASS (无论是否过滤语言)，通过正则和截断，最大程度保留原本复杂的字体颜色和屏幕定位特效
+            if (ext === '.ass' && (targetFormat === '.ass' || targetFormat === 'original')) {
+                return text.split(/\r?\n/).map(line => {
+                    if (!line.startsWith('Dialogue:')) return line;
+                    
+                    // 调时间
+                    if (offset !== 0) {
+                        let matchCount = 0;
+                        line = line.replace(/\d{1,2}:\d{2}:\d{2}\.\d{2}/g, (match) => {
+                            matchCount++;
+                            if (matchCount <= 2) return formatAssTime(parseAssTime(match) + offset);
+                            return match;
                         });
                     }
-                    if (/\d{2}:\d{2}:\d{2}\.\d{2},\d{2}:\d{2}:\d{2}\.\d{2}/.test(line)) {
-                        return line.replace(/\d{2}:\d{2}:\d{2}\.\d{2}/g, (match) => formatSubViewerTime(parseSubViewerTime(match) + offsetSec));
+                    
+                    // 过滤语言
+                    if (langFilter !== 'none') {
+                        const parts = line.split(',');
+                        if (parts.length >= 10) {
+                            const textIndex = 9;
+                            let subText = parts.slice(textIndex).join(',');
+                            let segments = subText.split(/\\N/i);
+                            segments = segments.filter(seg => filterTextSegment(seg, langFilter));
+                            if (segments.length === 0) return null; // 删掉整句
+                            parts.length = textIndex; 
+                            parts.push(segments.join('\\N'));
+                            line = parts.join(',');
+                        }
                     }
                     return line;
-                }).join('\n');
+                }).filter(line => line !== null).join('\n');
             }
-            return text;
+
+            // 方案 2: 非 ASS 格式，或者需要跨格式转换，使用结构化数据处理
+            let blocks = parseToBlocks(text, ext, fps);
+            
+            if (offset !== 0) {
+                blocks.forEach(b => {
+                    b.start += offset;
+                    b.end += offset;
+                    if (b.start < 0) b.start = 0;
+                    if (b.end < 0) b.end = 0;
+                });
+            }
+            
+            if (langFilter !== 'none') {
+                blocks = blocks.map(b => {
+                    let segments = b.text.split('\n');
+                    segments = segments.filter(seg => filterTextSegment(seg, langFilter));
+                    if (segments.length === 0) return null;
+                    b.text = segments.join('\n');
+                    return b;
+                }).filter(b => b !== null);
+            }
+
+            const finalExt = targetFormat === 'original' ? ext : targetFormat;
+            return generateSubtitleContent(blocks, finalExt, fps);
+        };
+
+
+        // --- 后缀提取逻辑 ---
+        // 尝试从文件名中识别原有的语言后缀，如 movie.zh-cn.srt -> 提取出 zh-cn
+        const extractLangSuffix = (filename) => {
+            const extMatch = filename.match(/\.(ass|srt|vtt|sub)$/i);
+            if (!extMatch) return "";
+            const base = filename.slice(0, -extMatch[0].length);
+            const langMatch = base.match(/\.([a-z]{2,4}(-[a-z]{2,4})?|chs|cht|tc|sc|zh|en|jp|kr|jpn|kor|eng|chi)$/i);
+            if (langMatch) return langMatch[1].toLowerCase();
+            return "";
+        };
+
+        const stripLangSuffix = (basename) => {
+            return basename.replace(/\.([a-z]{2,4}(-[a-z]{2,4})?|chs|cht|tc|sc|zh|en|jp|kr|jpn|kor|eng|chi)$/i, "");
         };
 
         const readFileAsText = (file) => {
@@ -323,15 +480,11 @@
 
         // --- UI 更新逻辑 ---
         const updateUI = () => {
-            // 更新计数
-            subCount.textContent = subFiles.length > 0 ? `已选择 ${subFiles.length} 个文件` : '未选择文件';
+            subCount.textContent = subFiles.length > 0 ? `已选择 ${subFiles.length} 个文件` : '支持 .ass, .srt, .vtt, .sub';
             videoCount.textContent = videoFiles.length > 0 ? `已选 ${videoFiles.length} 个视频` : '仅用于提取文件名，不会处理视频本身';
             matchCountBadge.textContent = `共 ${matches.length} 项`;
-            
-            // 清空按钮可见性
             clearAllBtn.style.display = subFiles.length > 0 ? 'flex' : 'none';
 
-            // 表格或空状态
             if (matches.length === 0) {
                 emptyState.classList.remove('hidden');
                 tableContainer.classList.add('hidden');
@@ -344,66 +497,68 @@
                 processBtn.disabled = false;
                 processBtn.className = "mt-6 w-full py-4 rounded-xl flex items-center justify-center gap-2 text-lg font-medium text-white transition-all shadow-md bg-blue-600 hover:bg-blue-700 hover:shadow-lg active:scale-[0.99]";
                 
-                // 渲染表格行
                 matchTableBody.innerHTML = matches.map(match => `
                     <tr class="hover:bg-white transition-colors" data-id="${match.id}">
-                        <td class="px-4 py-3 max-w-[200px] truncate" title="${match.subFile.name}">
+                        <td class="px-4 py-3 max-w-[200px] truncate text-gray-500" title="${match.subFile.name}">
                             ${match.subFile.name}
                             ${match.matchedVideoName ? `<div class="text-xs text-green-600 mt-1 flex items-center gap-1 truncate"><i class="ph-bold ph-check"></i> 匹配视频: ${match.matchedVideoName}</div>` : ''}
                         </td>
                         <td class="px-4 py-2">
-                            <input type="text" value="${match.newName}" class="name-input w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm" />
+                            <input type="text" value="${match.newName}" class="name-input w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm font-mono text-gray-900 bg-white shadow-sm" />
                         </td>
                     </tr>
                 `).join('');
 
-                // 绑定修改文件名的事件
                 document.querySelectorAll('.name-input').forEach(input => {
                     input.addEventListener('input', (e) => {
                         const row = e.target.closest('tr');
                         const id = row.getAttribute('data-id');
                         const matchIndex = matches.findIndex(m => m.id === id);
-                        if(matchIndex > -1) {
-                            matches[matchIndex].newName = e.target.value;
-                        }
+                        if(matchIndex > -1) matches[matchIndex].newName = e.target.value;
                     });
                 });
 
-                // 警告提示
                 const hasUnmatched = videoFiles.length > 0 && matches.some(m => !m.matchedVideoName);
-                if (hasUnmatched) {
-                    warningAlert.classList.remove('hidden');
-                } else {
-                    warningAlert.classList.add('hidden');
-                }
+                if (hasUnmatched) warningAlert.classList.remove('hidden');
+                else warningAlert.classList.add('hidden');
             }
         };
 
+        // 计算匹配关系与处理目标后缀
         const calculateMatches = () => {
             const sortedSubs = [...subFiles].sort(naturalSort);
             const sortedVideos = [...videoFiles].sort(naturalSort);
+            const targetFormat = outputFormatInput.value;
+            const langFilter = langFilterInput.value;
 
             matches = sortedSubs.map((sub, index) => {
                 const matchedVideo = sortedVideos[index];
                 const extMatch = sub.name.match(/\.(ass|srt|vtt|sub)$/i);
-                const ext = extMatch ? extMatch[0].toLowerCase() : '.ass';
+                const originalExt = extMatch ? extMatch[0].toLowerCase() : '.ass';
                 
-                let newName = sub.name;
-                let matchedVideoName = "";
+                const finalExt = targetFormat === 'original' ? originalExt : targetFormat;
                 
-                if (matchedVideo) {
-                    matchedVideoName = matchedVideo.name;
-                    const lastDotIndex = matchedVideoName.lastIndexOf('.');
-                    const baseName = lastDotIndex !== -1 ? matchedVideoName.substring(0, lastDotIndex) : matchedVideoName;
-                    newName = `${baseName}${ext}`;
-                }
+                // 处理语种后缀
+                let originalLang = extractLangSuffix(sub.name);
+                let finalLang = originalLang;
+                if (langFilter === 'keep_zh') finalLang = 'zh-CN';
+                else if (langFilter === 'keep_foreign') finalLang = 'en';
+
+                // 生成基础名称 (去掉扩展名和原有语言后缀)
+                let baseName = matchedVideo ? matchedVideo.name.replace(/\.[^/.]+$/, "") : sub.name.replace(/\.(ass|srt|vtt|sub)$/i, "");
+                baseName = stripLangSuffix(baseName);
+                
+                // 组合新名称
+                let newName = baseName;
+                if (finalLang) newName += `.${finalLang}`;
+                newName += finalExt;
 
                 return {
                     id: sub.name + index,
                     subFile: sub,
-                    matchedVideoName,
+                    matchedVideoName: matchedVideo ? matchedVideo.name : "",
                     newName,
-                    ext
+                    ext: originalExt
                 };
             });
             updateUI();
@@ -417,57 +572,47 @@
         });
 
         videoInput.addEventListener('change', (e) => {
-            const files = Array.from(e.target.files);
-            videoFiles = [...videoFiles, ...files];
+            videoFiles = [...videoFiles, ...Array.from(e.target.files)];
             calculateMatches();
         });
+        
+        outputFormatInput.addEventListener('change', calculateMatches);
+        langFilterInput.addEventListener('change', calculateMatches);
 
         clearAllBtn.addEventListener('click', () => {
-            subFiles = [];
-            videoFiles = [];
-            matches = [];
+            subFiles = []; videoFiles = []; matches = [];
             timeOffsetInput.value = '0';
-            subInput.value = '';
-            videoInput.value = '';
+            outputFormatInput.value = 'original';
+            langFilterInput.value = 'none';
+            subInput.value = ''; videoInput.value = '';
             updateUI();
         });
 
         // 拖拽上传支持
         const setupDragDrop = (labelElement, inputElement) => {
             ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
-                labelElement.addEventListener(eventName, preventDefaults, false);
+                labelElement.addEventListener(eventName, e => { e.preventDefault(); e.stopPropagation(); });
             });
-            function preventDefaults(e) {
-                e.preventDefault();
-                e.stopPropagation();
-            }
             ['dragenter', 'dragover'].forEach(eventName => {
-                labelElement.addEventListener(eventName, () => labelElement.classList.add('border-blue-500', 'bg-blue-50'), false);
+                labelElement.addEventListener(eventName, () => labelElement.classList.add('border-blue-500', 'bg-blue-50'));
             });
             ['dragleave', 'drop'].forEach(eventName => {
-                labelElement.addEventListener(eventName, () => labelElement.classList.remove('border-blue-500', 'bg-blue-50'), false);
+                labelElement.addEventListener(eventName, () => labelElement.classList.remove('border-blue-500', 'bg-blue-50'));
             });
             labelElement.addEventListener('drop', (e) => {
-                const dt = e.dataTransfer;
-                const files = dt.files;
-                inputElement.files = files; // 赋值给 input
-                inputElement.dispatchEvent(new Event('change')); // 触发 change 事件
-            }, false);
+                inputElement.files = e.dataTransfer.files;
+                inputElement.dispatchEvent(new Event('change')); 
+            });
         };
 
         setupDragDrop(subInput.closest('label'), subInput);
         setupDragDrop(videoInput.closest('label'), videoInput);
 
-
-        // --- 处理并下载 ---
+        // --- 处理并下载核心逻辑 ---
         processBtn.addEventListener('click', async () => {
-            if (typeof JSZip === 'undefined') {
-                alert("打包组件加载失败，请检查网络连接。");
-                return;
-            }
+            if (typeof JSZip === 'undefined') { alert("打包组件加载失败，请检查网络。"); return; }
             if (matches.length === 0) return;
 
-            // UI Loading state
             processBtn.disabled = true;
             processBtn.classList.remove('bg-blue-600', 'hover:bg-blue-700');
             processBtn.classList.add('bg-blue-400', 'cursor-not-allowed');
@@ -478,15 +623,20 @@
                 const zip = new JSZip();
                 const offset = parseFloat(timeOffsetInput.value) || 0;
                 const currentFps = parseFloat(fpsInput.value) || 23.976;
+                const targetFormat = outputFormatInput.value;
+                const langFilter = langFilterInput.value;
 
                 for (const match of matches) {
                     const text = await readFileAsText(match.subFile);
-                    const processedText = shiftSubtitleContent(text, offset, match.ext, currentFps);
+                    
+                    const processedText = processSubtitleText(text, match.ext, targetFormat, offset, currentFps, langFilter);
 
+                    const finalExt = targetFormat === 'original' ? match.ext : targetFormat;
                     let finalName = match.newName;
-                    if (!finalName.toLowerCase().endsWith(match.ext)) {
-                        finalName += match.ext;
+                    if (!finalName.toLowerCase().endsWith(finalExt)) {
+                        finalName = finalName.replace(/\.[^/.]+$/, "") + finalExt;
                     }
+                    
                     zip.file(finalName, processedText);
                 }
 
@@ -503,7 +653,6 @@
                 console.error("处理出错:", error);
                 alert("处理文件时发生错误，请检查文件格式是否正确。");
             } finally {
-                // Restore UI
                 processBtn.disabled = false;
                 processBtn.classList.add('bg-blue-600', 'hover:bg-blue-700');
                 processBtn.classList.remove('bg-blue-400', 'cursor-not-allowed');
